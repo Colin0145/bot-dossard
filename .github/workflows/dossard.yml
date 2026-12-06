@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "*/5 * * * *"
   workflow_dispatch:
+    inputs:
+      test:
+        description: "Envoyer un message de test sur Discord"
+        type: boolean
+        default: false
 
 jobs:
   check:
@@ -12,7 +17,14 @@ jobs:
       - name: Verifier la bourse Klikego
         env:
           HOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          TEST: ${{ inputs.test }}
         run: |
+          if [ "$TEST" = "true" ]; then
+            curl -s -H "Content-Type: application/json" \
+              -d "{\"username\":\"Bot Dossard TLJ\",\"content\":\"@everyone ✅ Test : le bot GitHub marche, il surveille le 18 km toutes les 5 min.\"}" \
+              "$HOOK"
+            echo "Test envoye"; exit 0
+          fi
           if [ "$(date -u +%Y%m%d)" -gt 20261220 ]; then echo "Course passee"; exit 0; fi
           URL="https://www.klikego.com/revente-dossard/tlj5-trail-entre-landes-et-justice-2026/1645087368296-7?heat-id=1663678144793"
           PAGE=$(curl -sL -A "Mozilla/5.0" --max-time 20 "$URL") || { echo "Page injoignable"; exit 0; }
