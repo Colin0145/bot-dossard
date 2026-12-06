@@ -1,0 +1,29 @@
+name: Alerte dossard 18 km
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verifier la bourse Klikego
+        env:
+          HOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: |
+          if [ "$(date -u +%Y%m%d)" -gt 20261220 ]; then echo "Course passee"; exit 0; fi
+          URL="https://www.klikego.com/revente-dossard/tlj5-trail-entre-landes-et-justice-2026/1645087368296-7?heat-id=1663678144793"
+          PAGE=$(curl -sL -A "Mozilla/5.0" --max-time 20 "$URL") || { echo "Page injoignable"; exit 0; }
+          N=$(echo "$PAGE" | grep -o "Racheter ce dossard" | wc -l)
+          if [ "$N" -gt 0 ]; then
+            echo "DOSSARD DISPO : $N"
+            curl -s -H "Content-Type: application/json" \
+              -d "{\"username\":\"Bot Dossard TLJ\",\"content\":\"@everyone 🏃 **DOSSARD 18 km DISPO ($N) !** Fonce : $URL\"}" \
+              "$HOOK"
+          elif echo "$PAGE" | grep -q "Aucun dossard n"; then
+            echo "Rien"
+          else
+            echo "Page bizarre (bloquee ou modifiee), a verifier"
+          fi
